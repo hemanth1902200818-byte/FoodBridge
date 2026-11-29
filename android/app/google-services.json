@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1026767388658",
+    "project_id": "foodbridge-edc1b",
+    "storage_bucket": "foodbridge-edc1b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1026767388658:android:affbeaf37b6303136b356b",
+        "android_client_info": {
+          "package_name": "com.example.foodbridge_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1026767388658-u9lg4g5n873u49u4hb4cevtkfv2p1hdi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.foodbridge_app",
+            "certificate_hash": "d83028b73d930de5e87aa2ea1c2fbd10126aec63"
+          }
+        },
+        {
+          "client_id": "1026767388658-281tforfsapv4t3a35scujpcli27q304.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVI5gndrS4k9bKQ2ah2-UCERwUxvXqNJo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1026767388658-281tforfsapv4t3a35scujpcli27q304.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
