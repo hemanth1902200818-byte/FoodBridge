@@ -18,9 +18,7 @@ final donorListingsProvider = StreamProvider<List<FoodListingModel>>((ref) {
 });
 
 class ListingActionNotifier extends StateNotifier<AsyncValue<void>> {
-  final FoodListingRepository _repo;
-
-  ListingActionNotifier(this._repo) : super(const AsyncData(null));
+  ListingActionNotifier() : super(const AsyncData(null));
 
   Future<bool> runAction(Future<void> Function() task) async {
     state = const AsyncLoading();
@@ -31,5 +29,5 @@ class ListingActionNotifier extends StateNotifier<AsyncValue<void>> {
 
 final listingActionProvider =
     StateNotifierProvider<ListingActionNotifier, AsyncValue<void>>((ref) {
-  return ListingActionNotifier(ref.watch(foodListingRepositoryProvider));
+  return ListingActionNotifier();
 });

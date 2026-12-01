@@ -9,6 +9,7 @@ import '../../../auth/data/models/app_user_model.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../listings/data/models/food_listing_model.dart';
 import '../../../listings/presentation/controllers/listings_controller.dart';
+import '../widgets/rescue_map_view.dart';
 
 class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({super.key});
@@ -293,6 +294,7 @@ class _OverviewTab extends StatefulWidget {
 
 class _OverviewTabState extends State<_OverviewTab> {
   String _filter = 'all';
+  bool _showMap = false;
 
   @override
   Widget build(BuildContext context) {
@@ -307,7 +309,7 @@ class _OverviewTabState extends State<_OverviewTab> {
             .toList();
         final completedMeals = all
             .where((e) => e.status == RescueStatus.completed)
-            .fold<int>(0, (sum, e) => sum + e.quantityDistributed);
+            .fold<int>(0, (total, e) => total + e.quantityDistributed);
 
         final filtered = all.where((item) {
           if (_filter == 'urgent') return item.isUrgent;
@@ -404,7 +406,50 @@ class _OverviewTabState extends State<_OverviewTab> {
             ),
             const SizedBox(height: 12),
 
-            if (filtered.isEmpty)
+            // Rescue Radar Header + List / Live Map Toggle
+            Row(
+              children: [
+                const Text(
+                  'Rescue Radar',
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceWhite,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.borderSoft),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _ViewToggleChip(
+                        icon: Icons.view_list_rounded,
+                        label: 'List',
+                        selected: !_showMap,
+                        onTap: () => setState(() => _showMap = false),
+                      ),
+                      _ViewToggleChip(
+                        icon: Icons.map_rounded,
+                        label: 'Live Map',
+                        selected: _showMap,
+                        onTap: () => setState(() => _showMap = true),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+
+            if (_showMap)
+              RescueMapView(listings: filtered)
+            else if (filtered.isEmpty)
               DepthCard(
                 padding: const EdgeInsets.all(22),
                 child: Column(
@@ -477,6 +522,54 @@ class _FilterPill extends StatelessWidget {
               color: selected ? Colors.white : AppColors.textPrimary,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewToggleChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ViewToggleChip({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(9),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primaryGreen : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: selected ? Colors.white : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: selected ? Colors.white : AppColors.textSecondary,
+              ),
+            ),
+          ],
         ),
       ),
     );

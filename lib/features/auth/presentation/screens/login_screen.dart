@@ -116,7 +116,7 @@ class LoginScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 18),
 
-              // Clean 3D Hero Card (Zero premature numbers)
+              // Clean 3D Hero Card
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(22),
@@ -139,28 +139,12 @@ class LoginScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                child: Column(
+                child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text(
-                        'HYPER-LOCAL FOOD RESCUE & RELIEF',
-                        style: TextStyle(
-                          color: Color(0xFFA7F3D0),
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
+                    _HeroPillBadge(text: 'HYPER-LOCAL FOOD RESCUE & RELIEF'),
+                    SizedBox(height: 14),
+                    Text(
                       'Rescue Surplus Food.\nFeed Communities Today.',
                       style: TextStyle(
                         fontSize: 28,
@@ -169,8 +153,8 @@ class LoginScreen extends ConsumerWidget {
                         color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    const Text(
+                    SizedBox(height: 10),
+                    Text(
                       'Direct coordination between food donors, verified NGOs, community distribution points, and riders with end-to-end OTP accountability.',
                       style: TextStyle(
                         fontSize: 13.5,
@@ -178,8 +162,8 @@ class LoginScreen extends ConsumerWidget {
                         color: Color(0xFFD1FAE5),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    const Wrap(
+                    SizedBox(height: 16),
+                    Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
@@ -199,12 +183,12 @@ class LoginScreen extends ConsumerWidget {
               const SizedBox(height: 14),
 
               // Verified Chain of Custody Card
-              DepthCard(
-                padding: const EdgeInsets.all(14),
+              const DepthCard(
+                padding: EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       '4-Stage Accountable Rescue Chain',
                       style: TextStyle(
                         fontSize: 13,
@@ -212,8 +196,8 @@ class LoginScreen extends ConsumerWidget {
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    const Row(
+                    SizedBox(height: 10),
+                    Row(
                       children: [
                         _ChainStep(
                             icon: Icons.add_a_photo_rounded, title: '1. List'),
@@ -349,6 +333,31 @@ class LoginScreen extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroPillBadge extends StatelessWidget {
+  final String text;
+  const _HeroPillBadge({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Color(0xFFA7F3D0),
+          fontSize: 10.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.0,
         ),
       ),
     );
