@@ -11,6 +11,7 @@ import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../listings/data/models/food_listing_model.dart';
 import '../../../listings/presentation/controllers/listings_controller.dart';
 import '../widgets/rescue_map_view.dart';
+import '../widgets/shareable_impact_card.dart';
 
 class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({super.key});
@@ -1157,6 +1158,8 @@ class _ImpactProfileTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        ShareableImpactSection(user: user),
+        const SizedBox(height: 14),
         DepthCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
