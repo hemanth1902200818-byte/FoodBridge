@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/services/device_helper_service.dart';
 import '../../../../core/widgets/depth_card.dart';
 import '../../../auth/data/models/app_user_model.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
@@ -323,6 +324,9 @@ class _OverviewTabState extends State<_OverviewTab> {
         }).toList();
 
         return ListView(
+          physics: _showMap
+              ? const NeverScrollableScrollPhysics()
+              : const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
           children: [
             Container(
@@ -798,6 +802,35 @@ class _NgoReserveAndNeedsViewState extends State<_NgoReserveAndNeedsView> {
   final _needAreaController = TextEditingController();
   final _needMealsController = TextEditingController();
 
+  double _needLat = 12.9716;
+  double _needLng = 77.5946;
+  bool _fetchingNeedGps = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _detectNeedPointGps();
+  }
+
+  Future<void> _detectNeedPointGps() async {
+    setState(() => _fetchingNeedGps = true);
+    try {
+      final loc = await DeviceHelperService.getCurrentLocationWithAddress();
+      if (!mounted) return;
+      setState(() {
+        _needLat = loc.lat;
+        _needLng = loc.lng;
+        if (_needAreaController.text.trim().isEmpty) {
+          _needAreaController.text = loc.address;
+        }
+      });
+    } catch (_) {
+      // Fallback coordinates remain active if location permission isn't granted yet
+    } finally {
+      if (mounted) setState(() => _fetchingNeedGps = false);
+    }
+  }
+
   @override
   void dispose() {
     _itemController.dispose();
@@ -823,7 +856,7 @@ class _NgoReserveAndNeedsViewState extends State<_NgoReserveAndNeedsView> {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Publish estimated meal demand at your distribution point (no recipient personal data collected).',
+                'Publish estimated meal demand with GPS pin so nearby donors and riders see your amber marker on the Rescue Map.',
                 style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 10),
@@ -833,8 +866,22 @@ class _NgoReserveAndNeedsViewState extends State<_NgoReserveAndNeedsView> {
                     flex: 2,
                     child: TextField(
                       controller: _needAreaController,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Area / Community Point',
+                        suffixIcon: IconButton(
+                          tooltip: 'Detect Current GPS',
+                          onPressed:
+                              _fetchingNeedGps ? null : _detectNeedPointGps,
+                          icon: _fetchingNeedGps
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2),
+                                )
+                              : const Icon(Icons.my_location_rounded,
+                                  size: 18, color: AppColors.primaryGreen),
+                        ),
                       ),
                     ),
                   ),
@@ -848,8 +895,17 @@ class _NgoReserveAndNeedsViewState extends State<_NgoReserveAndNeedsView> {
                   ),
                 ],
               ),
+              const SizedBox(height: 6),
+              Text(
+                'Map Pin: ${_needLat.toStringAsFixed(4)}, ${_needLng.toStringAsFixed(4)}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryGreen,
+                ),
+              ),
               const SizedBox(height: 10),
-              ElevatedButton(
+              ElevatedButton.icon(
                 onPressed: () async {
                   if (_needAreaController.text.trim().isEmpty) return;
                   await db.collection('local_need_points').add({
@@ -858,16 +914,27 @@ class _NgoReserveAndNeedsViewState extends State<_NgoReserveAndNeedsView> {
                     'area': _needAreaController.text.trim(),
                     'mealsNeeded':
                         int.tryParse(_needMealsController.text.trim()) ?? 40,
+                    'pickupLat': _needLat,
+                    'pickupLng': _needLng,
                     'updatedAt': FieldValue.serverTimestamp(),
                   });
                   _needAreaController.clear();
                   _needMealsController.clear();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                            'Community Need Point pinned to the Rescue Map!'),
+                      ),
+                    );
+                  }
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryGreen,
                   foregroundColor: Colors.white,
                 ),
-                child: const Text('Update Local Meal Need'),
+                icon: const Icon(Icons.add_location_alt_rounded, size: 18),
+                label: const Text('Pin Local Meal Need on Map'),
               ),
             ],
           ),
