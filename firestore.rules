@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function currentUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && currentUserRole() == 'admin';
+    }
+
+    // Users collection: users manage their own profile; admins can approve NGOs
+    match /users/{uid} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(uid);
+      allow update: if isOwner(uid) || isAdmin();
+      allow delete: if false;
+    }
+
+    // Surplus food listings & 7-stage chain of custody
+    match /food_listings/{listingId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.donorUid == request.auth.uid
+        && request.resource.data.quantityListed > 0;
+      allow update: if isSignedIn()
+        && (
+          resource.data.donorUid == request.auth.uid ||
+          resource.data.partnerUid == request.auth.uid ||
+          resource.data.volunteerUid == request.auth.uid ||
+          resource.data.status == 'available' ||
+          resource.data.status == 'acceptedByPartner' ||
+          isAdmin()
+        );
+      allow delete: if isAdmin();
+    }
+
+    // NGO / Partner local community need points
+    match /local_need_points/{pointId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.partnerUid == request.auth.uid;
+      allow update, delete: if isSignedIn()
+        && (resource.data.partnerUid == request.auth.uid || isAdmin());
+    }
+
+    // NGO / Partner emergency food reserve inventory (FEFO stock)
+    match /reserve_inventory/{itemId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.partnerUid == request.auth.uid;
+      allow update, delete: if isSignedIn()
+        && (resource.data.partnerUid == request.auth.uid || isAdmin());
+    }
+  }
+}
