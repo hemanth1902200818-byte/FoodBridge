@@ -72,7 +72,7 @@ class _NgoDashboardViewState extends ConsumerState<NgoDashboardView> {
   Future<void> _bookStorableDonation(FoodListingModel item) async {
     try {
       await FirebaseFirestore.instance
-          .collection('listings')
+          .collection('food_listings')
           .doc(item.id)
           .update({
         'status': RescueStatus.acceptedByPartner.name,
