@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/depth_card.dart';
 import '../../../auth/data/models/app_user_model.dart';
-import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../listings/data/models/food_listing_model.dart';
 import '../../../listings/presentation/controllers/listings_controller.dart';
+import 'role_profile_view.dart';
 
 class AdminDashboardView extends ConsumerStatefulWidget {
   final AppUserModel user;
@@ -73,25 +73,28 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Sign Out',
-            icon: const Icon(Icons.logout_rounded, size: 20),
-            onPressed: () => ref.read(authActionProvider.notifier).signOut(),
+            tooltip: 'My Profile',
+            icon: const Icon(Icons.account_circle_outlined,
+                size: 24, color: AppColors.primaryGreen),
+            onPressed: () => setState(() => _tabIndex = 3),
           ),
         ],
       ),
-      body: listingsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
-        data: (all) {
-          if (_tabIndex == 0) {
-            return _buildOverviewTab(all);
-          }
-          if (_tabIndex == 1) {
-            return _buildMembersTab();
-          }
-          return _buildAuditsTab(all);
-        },
-      ),
+      body: _tabIndex == 3
+          ? RoleProfileView(user: widget.user)
+          : listingsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Error: $e')),
+              data: (all) {
+                if (_tabIndex == 0) {
+                  return _buildOverviewTab(all);
+                }
+                if (_tabIndex == 1) {
+                  return _buildMembersTab();
+                }
+                return _buildAuditsTab(all);
+              },
+            ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
         height: 66,
@@ -109,13 +112,19 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
             icon: Icon(Icons.groups_outlined),
             selectedIcon:
                 Icon(Icons.groups_rounded, color: AppColors.primaryGreen),
-            label: 'NGO & Riders',
+            label: 'Members',
           ),
           NavigationDestination(
             icon: Icon(Icons.fact_check_outlined),
             selectedIcon:
                 Icon(Icons.fact_check_rounded, color: AppColors.primaryGreen),
             label: 'Audits',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon:
+                Icon(Icons.person_rounded, color: AppColors.primaryGreen),
+            label: 'Profile',
           ),
         ],
       ),

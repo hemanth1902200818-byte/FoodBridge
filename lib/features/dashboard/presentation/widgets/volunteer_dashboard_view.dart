@@ -9,11 +9,10 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/device_helper_service.dart';
 import '../../../../core/widgets/depth_card.dart';
 import '../../../auth/data/models/app_user_model.dart';
-import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../listings/data/models/food_listing_model.dart';
 import '../../../listings/presentation/controllers/listings_controller.dart';
 import 'rescue_map_view.dart';
-import 'shareable_impact_card.dart';
+import 'role_profile_view.dart';
 
 class VolunteerDashboardView extends ConsumerStatefulWidget {
   final AppUserModel user;
@@ -89,7 +88,7 @@ class _VolunteerDashboardViewState
   Future<void> _claimFreshPickup(FoodListingModel item) async {
     try {
       await FirebaseFirestore.instance
-          .collection('food_listings')
+          .collection('listings')
           .doc(item.id)
           .update({
         'status': RescueStatus.acceptedByPartner.name,
@@ -180,7 +179,7 @@ class _VolunteerDashboardViewState
     final db = FirebaseFirestore.instance;
     final batch = db.batch();
 
-    final listingRef = db.collection('food_listings').doc(item.id);
+    final listingRef = db.collection('listings').doc(item.id);
     batch.update(listingRef, {
       'status': RescueStatus.completed.name,
       'quantityReceived': item.quantityListed,
@@ -266,47 +265,50 @@ class _VolunteerDashboardViewState
             onPressed: _fetchRiderLocation,
           ),
           IconButton(
-            tooltip: 'Sign Out',
-            icon: const Icon(Icons.logout_rounded, size: 20),
-            onPressed: () => ref.read(authActionProvider.notifier).signOut(),
+            tooltip: 'My Profile',
+            icon: const Icon(Icons.account_circle_outlined,
+                size: 24, color: AppColors.primaryGreen),
+            onPressed: () => setState(() => _tabIndex = 3),
           ),
         ],
       ),
-      body: listingsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
-        data: (all) {
-          final nearbyFresh = all.where((e) {
-            final isOpen = e.status == RescueStatus.available &&
-                (e.volunteerUid == null || e.volunteerUid!.isEmpty);
-            return isOpen && e.category == FoodCategory.freshCooked;
-          }).toList()
-            ..sort((a, b) {
-              final da = _distanceKm(a);
-              final db = _distanceKm(b);
-              if (da < 0) return 1;
-              if (db < 0) return -1;
-              return da.compareTo(db);
-            });
+      body: _tabIndex == 3
+          ? RoleProfileView(user: widget.user)
+          : listingsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Error: $e')),
+              data: (all) {
+                final nearbyFresh = all.where((e) {
+                  final isOpen = e.status == RescueStatus.available &&
+                      (e.volunteerUid == null || e.volunteerUid!.isEmpty);
+                  return isOpen && e.category == FoodCategory.freshCooked;
+                }).toList()
+                  ..sort((a, b) {
+                    final da = _distanceKm(a);
+                    final db = _distanceKm(b);
+                    if (da < 0) return 1;
+                    if (db < 0) return -1;
+                    return da.compareTo(db);
+                  });
 
-          final myActiveRides = all
-              .where((e) =>
-                  e.volunteerUid == widget.user.uid &&
-                  e.status != RescueStatus.completed &&
-                  e.status != RescueStatus.cancelled)
-              .toList();
+                final myActiveRides = all
+                    .where((e) =>
+                        e.volunteerUid == widget.user.uid &&
+                        e.status != RescueStatus.completed &&
+                        e.status != RescueStatus.cancelled)
+                    .toList();
 
-          if (_tabIndex == 0) {
-            return _buildNearbyAlertsTab(nearbyFresh);
-          }
+                if (_tabIndex == 0) {
+                  return _buildNearbyAlertsTab(nearbyFresh);
+                }
 
-          if (_tabIndex == 1) {
-            return _buildActiveRideTab(myActiveRides);
-          }
+                if (_tabIndex == 1) {
+                  return _buildActiveRideTab(myActiveRides);
+                }
 
-          return _buildLeaderboardTab();
-        },
-      ),
+                return _buildLeaderboardTab();
+              },
+            ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
         height: 66,
@@ -318,7 +320,7 @@ class _VolunteerDashboardViewState
             icon: Icon(Icons.notifications_active_outlined),
             selectedIcon: Icon(Icons.notifications_active_rounded,
                 color: AppColors.primaryGreen),
-            label: 'Nearby Alerts',
+            label: 'Alerts',
           ),
           NavigationDestination(
             icon: Icon(Icons.navigation_outlined),
@@ -330,7 +332,13 @@ class _VolunteerDashboardViewState
             icon: Icon(Icons.emoji_events_outlined),
             selectedIcon:
                 Icon(Icons.emoji_events_rounded, color: AppColors.primaryGreen),
-            label: 'Leaderboard',
+            label: 'Ranking',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon:
+                Icon(Icons.person_rounded, color: AppColors.primaryGreen),
+            label: 'Profile',
           ),
         ],
       ),
@@ -722,8 +730,6 @@ class _VolunteerDashboardViewState
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            ShareableImpactSection(user: widget.user),
-            const SizedBox(height: 16),
             const Text(
               'Volunteer Rider Rankings (By Meals Distributed)',
               style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),

@@ -5,10 +5,9 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/depth_card.dart';
 import '../../../auth/data/models/app_user_model.dart';
-import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../listings/data/models/food_listing_model.dart';
 import '../../../listings/presentation/controllers/listings_controller.dart';
-import 'shareable_impact_card.dart';
+import 'role_profile_view.dart';
 
 class DonorDashboardView extends ConsumerStatefulWidget {
   final AppUserModel user;
@@ -74,80 +73,51 @@ class _DonorDashboardViewState extends ConsumerState<DonorDashboardView> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Sign Out',
-            icon: const Icon(Icons.logout_rounded, size: 20),
-            onPressed: () => ref.read(authActionProvider.notifier).signOut(),
+            tooltip: 'My Profile',
+            icon: const Icon(Icons.account_circle_outlined,
+                size: 24, color: AppColors.primaryGreen),
+            onPressed: () => setState(() => _tabIndex = 2),
           ),
         ],
       ),
-      body: listingsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error loading donations: $e')),
-        data: (all) {
-          final myDonations =
-              all.where((e) => e.donorUid == widget.user.uid).toList();
-          final activeCount = myDonations
-              .where((e) =>
-                  e.status != RescueStatus.completed &&
-                  e.status != RescueStatus.cancelled)
-              .length;
-          final completedMeals = myDonations
-              .where((e) => e.status == RescueStatus.completed)
-              .fold<int>(
-                  0,
-                  (sum, e) =>
-                      sum +
-                      (e.quantityDistributed > 0
-                          ? e.quantityDistributed
-                          : e.quantityListed));
+      body: _tabIndex == 2
+          ? RoleProfileView(user: widget.user)
+          : listingsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) =>
+                  Center(child: Text('Error loading donations: $e')),
+              data: (all) {
+                final myDonations =
+                    all.where((e) => e.donorUid == widget.user.uid).toList();
+                final activeCount = myDonations
+                    .where((e) =>
+                        e.status != RescueStatus.completed &&
+                        e.status != RescueStatus.cancelled)
+                    .length;
+                final completedMeals = myDonations
+                    .where((e) => e.status == RescueStatus.completed)
+                    .fold<int>(
+                        0,
+                        (sum, e) =>
+                            sum +
+                            (e.quantityDistributed > 0
+                                ? e.quantityDistributed
+                                : e.quantityListed));
 
-          if (_tabIndex == 0) {
-            return _DonorDonateHomeTab(
-              user: widget.user,
-              totalDonations: myDonations.length,
-              activeCount: activeCount,
-              completedMeals: completedMeals,
-              recentDonations: myDonations.take(3).toList(),
-              onViewAllTap: () => setState(() => _tabIndex = 1),
-            );
-          }
+                if (_tabIndex == 0) {
+                  return _DonorDonateHomeTab(
+                    user: widget.user,
+                    totalDonations: myDonations.length,
+                    activeCount: activeCount,
+                    completedMeals: completedMeals,
+                    recentDonations: myDonations.take(3).toList(),
+                    onViewAllTap: () => setState(() => _tabIndex = 1),
+                  );
+                }
 
-          if (_tabIndex == 1) {
-            return _DonorMyDonationsTab(myDonations: myDonations);
-          }
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              ShareableImpactSection(user: widget.user),
-              const SizedBox(height: 14),
-              DepthCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Donor Contribution Summary',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-                    ),
-                    const Divider(height: 22),
-                    Row(
-                      children: [
-                        _StatTile('Total Posts', '${myDonations.length}'),
-                        _StatTile('Meals Served', '$completedMeals'),
-                        _StatTile(
-                          'CO2 Prevented',
-                          '${widget.user.stats.co2KgPrevented.toStringAsFixed(1)} kg',
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+                return _DonorMyDonationsTab(myDonations: myDonations);
+              },
+            ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
         height: 66,
@@ -168,10 +138,10 @@ class _DonorDashboardViewState extends ConsumerState<DonorDashboardView> {
             label: 'My Donations',
           ),
           NavigationDestination(
-            icon: Icon(Icons.verified_outlined),
+            icon: Icon(Icons.person_outline_rounded),
             selectedIcon:
-                Icon(Icons.verified_rounded, color: AppColors.primaryGreen),
-            label: 'My Impact',
+                Icon(Icons.person_rounded, color: AppColors.primaryGreen),
+            label: 'Profile',
           ),
         ],
       ),
@@ -239,7 +209,6 @@ class _DonorDonateHomeTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-
         DepthCard(
           color: AppColors.softMint,
           borderColor: AppColors.primaryGreen,
@@ -266,7 +235,7 @@ class _DonorDonateHomeTab extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                '• Fresh Cooked Meals → Automatically dispatched to nearby Volunteer Riders for immediate delivery to homeless communities.\n• Storable / Dry Rations → Automatically routed to verified NGO Storage warehouses.',
+                '• Fresh Cooked Meals → Dispatched to nearby Volunteer Riders for immediate delivery to homeless communities.\n• Storable / Dry Rations → Routed to verified NGO Storage warehouses.',
                 style: TextStyle(
                   fontSize: 12.5,
                   height: 1.45,
@@ -297,7 +266,6 @@ class _DonorDonateHomeTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-
         Row(
           children: [
             const Text(
@@ -349,7 +317,7 @@ class _DonorMyDonationsTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'All surplus meals and storable rations you donate will appear here with live rider tracking and OTP codes.',
+                  'All surplus meals and storable rations you donate will appear here with live rider tracking and codes.',
                   textAlign: TextAlign.center,
                   style:
                       TextStyle(fontSize: 13, color: AppColors.textSecondary),
@@ -516,36 +484,6 @@ class _HeroMetric extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  final String label;
-  final String value;
-  const _StatTile(this.label, this.value);
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w900,
-              color: AppColors.primaryGreen,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style:
-                const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-          ),
-        ],
       ),
     );
   }

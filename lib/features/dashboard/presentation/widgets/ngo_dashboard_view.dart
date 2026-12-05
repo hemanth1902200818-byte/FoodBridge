@@ -7,11 +7,10 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/device_helper_service.dart';
 import '../../../../core/widgets/depth_card.dart';
 import '../../../auth/data/models/app_user_model.dart';
-import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../listings/data/models/food_listing_model.dart';
 import '../../../listings/presentation/controllers/listings_controller.dart';
 import 'rescue_map_view.dart';
-import 'shareable_impact_card.dart';
+import 'role_profile_view.dart';
 
 class NgoDashboardView extends ConsumerStatefulWidget {
   final AppUserModel user;
@@ -56,7 +55,6 @@ class _NgoDashboardViewState extends ConsumerState<NgoDashboardView> {
         }
       });
     } catch (_) {
-      // Keep default fallback coordinates if permission is denied
     } finally {
       if (mounted) setState(() => _fetchingGps = false);
     }
@@ -74,7 +72,7 @@ class _NgoDashboardViewState extends ConsumerState<NgoDashboardView> {
   Future<void> _bookStorableDonation(FoodListingModel item) async {
     try {
       await FirebaseFirestore.instance
-          .collection('food_listings')
+          .collection('listings')
           .doc(item.id)
           .update({
         'status': RescueStatus.acceptedByPartner.name,
@@ -149,31 +147,34 @@ class _NgoDashboardViewState extends ConsumerState<NgoDashboardView> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Sign Out',
-            icon: const Icon(Icons.logout_rounded, size: 20),
-            onPressed: () => ref.read(authActionProvider.notifier).signOut(),
+            tooltip: 'My Profile',
+            icon: const Icon(Icons.account_circle_outlined,
+                size: 24, color: AppColors.primaryGreen),
+            onPressed: () => setState(() => _tabIndex = 3),
           ),
         ],
       ),
-      body: listingsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
-        data: (all) {
-          final storableBookings = all
-              .where((e) =>
-                  e.category == FoodCategory.packagedReserve &&
-                  e.status != RescueStatus.cancelled)
-              .toList();
+      body: _tabIndex == 3
+          ? RoleProfileView(user: widget.user)
+          : listingsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Error: $e')),
+              data: (all) {
+                final storableBookings = all
+                    .where((e) =>
+                        e.category == FoodCategory.packagedReserve &&
+                        e.status != RescueStatus.cancelled)
+                    .toList();
 
-          if (_tabIndex == 0) {
-            return _buildStorableBookingsTab(storableBookings);
-          }
-          if (_tabIndex == 1) {
-            return _buildStorageInventoryTab();
-          }
-          return _buildCommunityNeedsTab(all);
-        },
-      ),
+                if (_tabIndex == 0) {
+                  return _buildStorableBookingsTab(storableBookings);
+                }
+                if (_tabIndex == 1) {
+                  return _buildStorageInventoryTab();
+                }
+                return _buildCommunityNeedsTab(all);
+              },
+            ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
         height: 66,
@@ -185,18 +186,24 @@ class _NgoDashboardViewState extends ConsumerState<NgoDashboardView> {
             icon: Icon(Icons.inventory_outlined),
             selectedIcon:
                 Icon(Icons.inventory_rounded, color: AppColors.primaryGreen),
-            label: 'Storable Bookings',
+            label: 'Bookings',
           ),
           NavigationDestination(
             icon: Icon(Icons.shelves),
             selectedIcon: Icon(Icons.shelves, color: AppColors.primaryGreen),
-            label: 'Storage (FEFO)',
+            label: 'Storage',
           ),
           NavigationDestination(
             icon: Icon(Icons.location_city_outlined),
             selectedIcon: Icon(Icons.location_city_rounded,
                 color: AppColors.primaryGreen),
             label: 'Need Points',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon:
+                Icon(Icons.person_rounded, color: AppColors.primaryGreen),
+            label: 'Profile',
           ),
         ],
       ),
@@ -595,8 +602,6 @@ class _NgoDashboardViewState extends ConsumerState<NgoDashboardView> {
         ),
         const SizedBox(height: 14),
         RescueMapView(listings: allListings),
-        const SizedBox(height: 14),
-        ShareableImpactSection(user: widget.user),
       ],
     );
   }
