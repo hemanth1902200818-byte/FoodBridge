@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../features/auth/presentation/controllers/auth_controller.dart';
@@ -8,50 +9,64 @@ import '../features/dashboard/presentation/screens/main_shell_screen.dart';
 import '../features/listings/presentation/screens/add_food_screen.dart';
 import '../features/listings/presentation/screens/listing_detail_screen.dart';
 
-final routerProvider = Provider<GoRouter>((ref) {
+final appRouterProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
-  final appUserAsync = ref.watch(currentAppUserProvider);
+  final appUserState = ref.watch(currentAppUserProvider);
 
   return GoRouter(
     initialLocation: '/login',
-    redirect: (context, state) {
-      final isLoggedIn = authState.value != null;
+    redirect: (BuildContext context, GoRouterState state) {
+      if (authState.isLoading) return null;
+
+      final firebaseUser = authState.value;
       final loc = state.matchedLocation;
 
-      if (!isLoggedIn) {
+      if (firebaseUser == null) {
         return loc == '/login' ? null : '/login';
       }
 
-      final appUser = appUserAsync.value;
-      if (appUser == null) return null;
+      if (appUserState.isLoading) return null;
+      final appUser = appUserState.value;
 
-      if (appUser.role == null) {
-        return loc == '/role' ? null : '/role';
+      // Step 1: Permanent Role Selection (only if role is not yet locked)
+      if (appUser == null || appUser.role == null) {
+        return loc == '/select-role' ? null : '/select-role';
       }
 
-      if (!appUser.onboardingCompleted) {
-        return loc == '/onboarding' ? null : '/onboarding';
-      }
-
-      if (loc == '/login' || loc == '/role' || loc == '/onboarding') {
+      // Step 2: Role is permanently locked -> always route directly to /home
+      if (loc == '/login' || loc == '/select-role' || loc == '/onboarding') {
         return '/home';
       }
+
       return null;
     },
     routes: [
-      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
-      GoRoute(path: '/role', builder: (_, __) => const RoleSelectionScreen()),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/select-role',
+        builder: (context, state) => const RoleSelectionScreen(),
+      ),
       GoRoute(
         path: '/onboarding',
-        builder: (_, __) => const ProfileOnboardingScreen(),
+        builder: (context, state) => const ProfileOnboardingScreen(),
       ),
-      GoRoute(path: '/home', builder: (_, __) => const MainShellScreen()),
-      GoRoute(path: '/add-food', builder: (_, __) => const AddFoodScreen()),
+      GoRoute(
+        path: '/home',
+        builder: (context, state) => const MainShellScreen(),
+      ),
+      GoRoute(
+        path: '/add-food',
+        builder: (context, state) => const AddFoodScreen(),
+      ),
       GoRoute(
         path: '/listing/:id',
-        builder: (_, state) => ListingDetailScreen(
-          listingId: state.pathParameters['id'] ?? '',
-        ),
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return ListingDetailScreen(listingId: id);
+        },
       ),
     ],
   );
